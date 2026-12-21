@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0b0f0d" />
+<title>Driveletics · Driver Coach</title>
+<link rel="stylesheet" href="app.css?v=23" />
+</head>
+<body>
+
+<div class="stage">
+  <div class="cockpit">
+    <!-- ============ In-car AR-HUD (drawn in code over a real road photo) ============ -->
+    <section class="hud-wrap" id="hudWrap" aria-label="In-car AR-HUD">
+      <div class="hud" id="hud" data-zone="opt" data-view="coach">
+        <img class="hud-road" src="assets/road.jpg" alt="" />
+        <div class="hud-dash"></div>
+
+        <!-- lane light band (+ chevrons in the red zone) -->
+        <svg class="hud-band" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="bandGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="var(--hz)" stop-opacity="0" />
+              <stop offset=".35" stop-color="var(--hz)" stop-opacity=".55" />
+              <stop offset=".8" stop-color="var(--hz)" stop-opacity=".4" />
+              <stop offset="1" stop-color="var(--hz)" stop-opacity="0" />
+            </linearGradient>
+            <filter id="bandBlur" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="3" /></filter>
+          </defs>
+          <polygon points="449,118 466,118 562,292 370,292" fill="url(#bandGrad)" filter="url(#bandBlur)" />
+          <g class="chevrons" fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M447 166 l12 -6 l12 6" /><path d="M441 201 l20 -8 l20 8" /><path d="M434 238 l29 -10 l29 10" /><path d="M425 280 l40 -12 l40 12" />
+          </g>
+        </svg>
+        <div class="hud-marker"><svg viewBox="0 0 24 24"><path d="M12 7l8 10H4z" fill="#fff" /></svg></div>
+
+        <div class="hud-turn" id="hudTurn">
+          <svg class="t-right" viewBox="0 0 26 26"><path d="M5 23V13a4 4 0 0 1 4-4h12M16 4l5 5-5 5" fill="none" stroke="var(--hz)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <p><b id="hudDist">0.8</b><i>mi</i><small id="hudStreet">Right onto Pennsylvania Ave</small></p>
+        </div>
+
+        <!-- pills (status added by the prototype, styled like the P 300m pills) -->
+        <div class="hud-pills" id="hudPills"></div>
+
+        <!-- coach (orb + short line) -->
+        <div class="hud-coach" id="hudCoach">
+          <div class="coach-text" id="coachText"></div>
+          <div class="hud-orb" id="hudOrb"><img id="orbImg" src="assets/mascot.png" alt="Xiao Qi" /></div>
+        </div>
+        <p class="hud-prompt" id="hudPrompt" hidden></p>
+        <p class="hud-voice" id="hudVoice"></p>
+
+        <!-- red: "Optimal break in" -->
+        <div class="hud-break" id="hudBreak">
+          <span>Optimal break in</span>
+          <div class="mini-dial"><b id="breakTime">10:00</b></div>
+        </div>
+
+        <!-- red: nearby rest spots -->
+        <div class="hud-spots" id="hudSpots">
+          <svg class="spot-lines" viewBox="0 0 960 540" preserveAspectRatio="none"><path d="M50 220 L72 240 H182" /><path d="M919 312 L898 294 H806" /></svg>
+          <div class="spot spot-l">
+            <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 1-8.5 6" fill="none" stroke="#ff8a1f" stroke-width="2.6" stroke-linecap="round" /><path d="M12 7v5h4" fill="none" stroke="#ff8a1f" stroke-width="2.6" stroke-linecap="round" /></svg>
+            <span>P 300m</span>
+          </div>
+          <div class="spot spot-r">
+            <span>Store 150m</span>
+            <svg viewBox="0 0 28 20"><path d="M3 11c0-5 5-8 11-8s11 3 11 8z" fill="#ff8a1f" /><rect x="3" y="12" width="22" height="5" rx="2" fill="#ff8a1f" /><circle cx="10" cy="8" r="1.4" fill="#5b2a00" /><circle cx="18" cy="8" r="1.4" fill="#5b2a00" /></svg>
+          </div>
+          <p class="xiaoqi">Hi, I am your coach <b>Xiao Qi</b> ~</p>
+        </div>
+
+        <!-- recovery mode (parked) -->
+        <div class="hud-rec" id="hudRec">
+          <p class="hr-title">Recovery Mode</p>
+          <p class="hr-time"><b id="hrTime">20:00</b> remaining</p>
+          <p class="hr-sub">Recovery Session Active</p>
+          <ul><li>Light Therapy<b>ON</b></li><li>White Noise<b>ON</b></li><li>Seat Micro Massage<b>ON</b></li></ul>
+        </div>
+
+        <!-- boot: annotations, DMS signals card, status card -->
+        <svg class="hud-anno" id="annoDash" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M150 386 h24 l30 28" /><text x="96" y="390">Stamina Zone</text>
+          <path d="M392 372 v-12" /><path d="M381 418 l11 -40" /><text x="376" y="368">Speed</text>
+          <path d="M660 384 h36 l10 26" /><text x="662" y="378">Trip Time / ETA</text>
+        </svg>
+        <svg class="hud-anno" id="annoRoute" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M388 196 h30 l24 26" /><text x="340" y="200">AR Route</text>
+          <path d="M792 206 h-40 l-40 34" /><text x="760" y="200">Navigation Arrow</text>
+        </svg>
+        <p class="hud-hello" id="hudHello">Hi, I am your coach <b>Xiao Qi</b> ~</p>
+        <div class="dms-card" id="dmsCard">
+          <ul id="dmsList"><li>Blink Rate</li><li>Blink Duration</li><li>Yawning</li><li>Head Pose</li><li>Steering Entropy (SWE)</li><li>Lane Deviation (LDI)</li></ul>
+          <svg class="dms-arrow" viewBox="0 0 60 36"><path d="M0 12h34V2l24 16-24 16V24H0z" /></svg>
+          <div class="dms-ring"><b id="dmsScore">0</b></div>
+        </div>
+        <div class="ok-card" id="okCard">
+          <p><span id="okLine">Your status is <em>good</em> !</span><br />Uber has accepted your order.</p>
+          <img src="assets/mascot.png" alt="" />
+        </div>
+        <div class="hud-caption-box" id="capBox"><p id="capText"></p></div>
+
+        <!-- dashboard arc + dial + info -->
+        <svg class="hud-arc" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M85 441 C 150 420, 300 400, 420 396" /><path d="M526 396 C 646 400, 796 420, 861 441" />
+        </svg>
+        <p class="hud-timer" id="hudTimer"><svg viewBox="0 0 16 16"><circle cx="8" cy="9" r="5.5" fill="none" stroke="var(--hz)" stroke-width="1.6" /><path d="M8 6v3.2l2 1.3M6.5 1.8h3" fill="none" stroke="var(--hz)" stroke-width="1.6" stroke-linecap="round" /></svg><span id="hudTimerText">240:00 Left</span></p>
+        <div class="hud-dial">
+          <b id="hudScore">84</b>
+          <svg class="dial-rest" id="dialRest" viewBox="0 0 24 24" hidden><rect x="4" y="4" width="16" height="16" rx="3" fill="#fff" /><path d="M8 16l8-8" stroke="#e8590c" stroke-width="2.6" stroke-linecap="round" /></svg>
+        </div>
+        <div class="hud-info hud-info-l">
+          <p><b id="hudPct">84</b><i>%</i><span id="hudState">Optimal state</span><em class="limit" id="hudLimit">65</em></p>
+          <div class="u"><i id="hudPctBar"></i></div>
+        </div>
+        <div class="hud-info hud-info-r">
+          <p><b id="hudMin">28</b><i>min</i><span class="eta">ETA</span><b id="hudEta">15:36</b></p>
+          <div class="u gray"><i></i></div>
+        </div>
+
+        <button class="hud-close" id="hudClose" aria-label="Close HUD view">✕</button>
+        <div class="hud-touch">
+          <button data-wheel="ok">▲ OK</button>
+          <button data-wheel="later">▼ Later</button>
+        </div>
+      </div>
+      <p class="hud-caption">车内 AR-HUD · 驾驶中只看一眼</p>
+    </section>
+
+    <!-- Demo controls (bottom sheet on mobile) -->
+    <aside class="demo" id="demo">
+      <button class="demo-toggle" id="demoToggle" aria-expanded="false">演示控制</button>
+      <div class="demo-body">
+        <div class="demo-head">
+          <a class="demo-back" href="../project-driveletics.html">&#8592; 返回作品集</a>
+          <p class="demo-kicker">DRIVELETICS · 交互原型</p>
+          <h1 class="demo-title">网约车司机端内嵌疲劳教练</h1>
+        </div>
+        <div class="demo-grid">
+          <div class="demo-meter">
+            <span>认知耐力值</span>
+            <strong id="demoScore">84</strong>
+            <em id="demoZone" class="z-opt">Optimal</em>
+          </div>
+          <div class="demo-col">
+            <div class="demo-drive" role="group" aria-label="车辆状态">
+              <button data-moving="1" class="on">行驶中</button>
+              <button data-moving="0">已停车</button>
+            </div>
+            <div class="demo-btns">
+              <button id="simPlay" class="primary">▶ 模拟连续驾驶</button>
+              <button data-jump="58">跳到黄区 · 58</button>
+              <button data-jump="32">跳到红区 · 32</button>
+            </div>
+          </div>
+          <div class="demo-col">
+            <p class="demo-label">方向盘按键 <small>空格 = 确认 · L = 稍后</small></p>
+            <div class="demo-wheel">
+              <button data-wheel="ok" id="wheelOk">▲ 确认</button>
+              <button data-wheel="later" id="wheelLater">▼ 稍后</button>
+            </div>
+            <div class="demo-row">
+              <button id="explainBtn" class="demo-sound" aria-pressed="false">讲解字幕 关</button>
+              <button id="soundBtn" class="demo-sound" aria-pressed="false">🔇 语音 关</button>
+              <button id="simReset">重置</button>
+            </div>
+          </div>
+        </div>
+        <div class="demo-live">
+          <div class="cam"><video id="camVideo" playsinline muted></video><span id="camState">摄像头未开启</span></div>
+          <div class="live-ctl">
+            <div class="live-btns">
+              <button id="camBtn" aria-pressed="false">📷 摄像头监测 关</button>
+              <button id="voiceBtn" aria-pressed="false">🎙 语音对话 关</button>
+              <button id="langBtn" title="小奇说话和识别的语言">语言 EN</button>
+            </div>
+            <div class="live-key"><input id="keyInput" type="password" autocomplete="off" placeholder="OpenAI API Key（可选）" /><button id="keySave">保存</button></div>
+            <p class="live-voice"><span class="meter"><i></i></span><span id="voiceNote">语音未开启</span></p>
+            <p class="live-stats" id="camStats">闭眼 – · 张嘴 – · PERCLOS – · 长闭眼 0 · 哈欠 0</p>
+            <p class="live-note">MediaPipe 在本机浏览器里运行，摄像头画面不会上传。闭眼超过 0.8 秒、打哈欠会扣耐力值。</p>
+          </div>
+        </div>
+        <p class="demo-note">行驶中所有提醒都在 HUD 上，司机用方向盘按键或语音回应；手机只被动显示状态，停车后才可操作。概念原型，与 Uber 无关联，数据为模拟。</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="phone-wrap" id="phoneWrap">
+    <div class="phone" id="phone">
+      <div class="statusbar" aria-hidden="true">
+        <span class="sb-time">9:41</span>
+        <span class="sb-island"></span>
+        <span class="sb-icons">
+          <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.2c2.4 0 4.6.9 6.2 2.5l1.2-1.2A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .6 3.5l1.2 1.2A8.7 8.7 0 0 1 8 2.2Zm0 3.4c1.5 0 2.8.6 3.8 1.5L13 5.9A7.1 7.1 0 0 0 8 3.9a7.1 7.1 0 0 0-5 2l1.2 1.2c1-.9 2.3-1.5 3.8-1.5Zm0 3.4c.6 0 1.1.2 1.5.6L8 11.1 6.5 9.6c.4-.4.9-.6 1.5-.6Z"/></svg>
+          <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <!-- ============ 000 · Uber driver home ============ -->
+      <section class="screen scr-uber is-active" data-screen="uber">
+        <div class="uber-map"><img src="assets/uber-map.jpg" alt="" /></div>
+        <button class="go-btn" id="goBtn" aria-label="Go online">
+          <img class="go-outer" src="assets/go-outer.svg" alt="" />
+          <img class="go-inner" src="assets/go-inner.svg" alt="" />
+          <span>GO</span>
+        </button>
+        <p class="uber-state" id="uberState">You’re offline</p>
+        <div class="uber-actions">
+          <img class="uber-warn" src="assets/warn.svg" alt="" />
+          <div>
+            <p class="ua-title">Required actions（1）</p>
+            <p class="ua-sub">Go online when resolved</p>
+            <p class="ua-item">Select a vehicle to get on the road</p>
+          </div>
+        </div>
+        <button class="coach-entry" id="coachEntry" aria-label="Open Driveletics coach">
+          <span class="coach-orb">
+            <img class="coach-glow" src="assets/coach-glow.svg" alt="" />
+            <img class="coach-face" src="assets/mascot.png" alt="" />
+          </span>
+          <span class="coach-pill"><img src="assets/coach-shine.svg" alt="" /><b>Coach</b></span>
+        </button>
+        <nav class="uber-tabs">
+          <a class="on"><img src="assets/u-home.svg" alt="" /><span>Home</span></a>
+          <a><img src="assets/u-earn.svg" alt="" /><span>Earnings</span></a>
+          <a><img src="assets/u-inbox.svg" alt="" /><span>Inbox</span></a>
+          <a><img src="assets/u-menu.svg" alt="" /><span>Menu</span></a>
+        </nav>
+      </section>
+
+      <!-- ============ Splash ============ -->
+      <section class="screen scr-splash" data-screen="splash">
+        <img class="sp-glow-green" src="assets/sp-glow-green.svg" alt="" />
+        <img class="sp-glow-cyan" src="assets/sp-glow-cyan.svg" alt="" />
+        <div class="sp-ring">
+          <img class="sp-track" src="assets/sp-ring-track.svg" alt="" />
+          <img class="sp-progress" src="assets/sp-ring-progress.svg" alt="" />
+          <img class="sp-halo" src="assets/sp-orb-halo.svg" alt="" />
+          <img class="sp-rim" src="assets/sp-orb-rim.svg" alt="" />
+          <img class="sp-face" src="assets/sp-orb-face.svg" alt="" />
+          <img class="sp-hl" src="assets/sp-orb-hl.svg" alt="" />
+          <img class="sp-eye l" src="assets/sp-eye.svg" alt="" />
+          <img class="sp-eye r" src="assets/sp-eye.svg" alt="" />
+          <img class="sp-smile" src="assets/sp-smile.svg" alt="" />
+        </div>
+        <p class="sp-name">DRIVELETICS</p>
+        <p class="sp-tag">Drive in rhythm. Rest in time.</p>
+        <p class="sp-chip"><img src="assets/sp-dot.svg" alt="" /><span id="spChip">Calibrating fatigue monitor…</span></p>
+        <div class="sp-loader"><i id="spBar"></i></div>
+        <p class="sp-foot">AI-POWERED DRIVER WELLBEING</p>
+      </section>
+
+      <!-- ============ Coach app shell ============ -->
+      <section class="screen scr-app" data-screen="app">
+        <div class="app-scroll" id="appScroll">
+          <button class="back" data-action="back-uber">
+            <svg width="24" height="24" viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Back to Uber</span>
+          </button>
+
+          <!-- 001 Home -->
+          <div class="tab-page is-active" data-page="home">
+            <header class="hello">
+              <img class="hello-avatar" src="assets/mascot.png" alt="" />
+              <div><h2>Hi, Jack</h2><p>Saturday, March 14, 2026</p></div>
+            </header>
+
+            <article class="park-card" id="parkCard" hidden>
+              <span class="pc-dot"></span>
+              <div>
+                <p class="pc-kicker" id="pcKicker">PARKED · FATIGUE RISK</p>
+                <p class="pc-title" id="pcTitle">Good time for a 20-min rest</p>
+                <p class="pc-sub" id="pcSub">Requests stay paused until you’ve rested.</p>
+              </div>
+              <button class="pc-go" id="pcGo">Start</button>
+            </article>
+
+            <article class="stamina" id="staminaCard">
+              <p class="st-label">COGNITIVE STAMINA</p>
+              <p class="st-score" id="stScore">84</p>
+              <p class="st-state" id="stState">Optimal Performance</p>
+              <div class="st-ring">
+                <svg viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" class="ring-track" />
+                  <circle cx="60" cy="60" r="50" class="ring-val" id="stRing" />
+                </svg>
+                <span id="stBadge">HIGH</span>
+              </div>
+              <div class="st-msg" id="stMsg">
+                <img src="assets/check-circle.svg" alt="" />
+                <span id="stMsgText">Your status is good, continue accepting rides</span>
+              </div>
+              <p class="st-dispatch"><span>Ride requests</span><b id="stDispatch">Active</b></p>
+            </article>
+
+            <button class="hud-entry" id="hudEntry">
+              <span>🚗</span><b>In-car HUD view</b><em>车内视图 ›</em>
+            </button>
+
+            <h3 class="sec">Today's Driving Status</h3>
+            <div class="duo">
+              <div class="mini"><p>Active Hours</p><strong id="activeHours">5h 42m</strong></div>
+              <div class="mini"><p>Safety Score</p><strong>9.8<img class="safety-dot" src="assets/safety-dot.svg" alt="" /></strong></div>
+            </div>
+
+            <div class="next-win" id="nextWin">
+              <span class="nw-icon"><img src="assets/clock-bg.svg" alt="" /><img src="assets/clock.svg" alt="" /></span>
+              <div><p>NEXT RECOVERY WINDOW</p><strong id="nwText">Scheduled in 15m</strong></div>
+              <button class="snooze" id="snoozeBtn">Snooze</button>
+            </div>
+
+            <h3 class="sec">Daily points progress</h3>
+            <div class="bar"><i id="dailyBar" style="width:65%"></i></div>
+            <p class="bar-cap" id="dailyCap">65 / 100 points</p>
+          </div>
+
+          <!-- 002 Plan -->
+          <div class="tab-page" data-page="plan">
+            <h2 class="title">Driving Plan</h2>
+            <p class="subtitle">Today's rhythmic training schedule</p>
+            <article class="overview">
+              <p class="ov-label">PLAN OVERVIEW</p>
+              <div class="ov-cols">
+                <div><p>Total Drive</p><strong>195</strong><span>minutes</span></div>
+                <div><p>Total Rest</p><strong>45</strong><span>minutes</span></div>
+                <div><p>Sessions</p><strong>4</strong><span>total</span></div>
+              </div>
+              <img class="ov-orb" src="assets/mascot.png" alt="" />
+            </article>
+
+            <button class="sec sec-link" data-action="open-schedule">Session Schedule
+              <svg width="20" height="20" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <article class="current" data-action="open-schedule">
+              <img class="cur-play" src="assets/play-green.svg" alt="" />
+              <div class="cur-head"><strong>Drive Session 2</strong><span>9:04 AM-9:52 AM</span></div>
+              <div class="cur-min"><b>48</b><span>min</span></div>
+              <div class="bar teal"><i id="curBar" style="width:66.7%"></i></div>
+              <p class="cur-prog" id="curProg">In progress 32/48 min</p>
+            </article>
+
+            <div class="duo">
+              <div class="mini tall"><p>DRIVE SESSION 1</p><strong>52 mins</strong><span>8:00 AM-8:52 AM</span><em>Completed</em></div>
+              <div class="mini tall"><p>RECOVERY 1</p><strong>12 mins</strong><span>8:52 AM-9:04 AM</span><em>Completed</em></div>
+            </div>
+
+            <article class="strategy">
+              <h3>Ride Acceptance Strategy</h3>
+              <ol id="strategyList">
+                <li class="on"><b>9:04 AM-9:30 AM</b><span>Peak period · Prioritize short trips</span></li>
+                <li><b>9:30 AM-9:52 AM</b><span>Wind down · Decline trips over 20 min</span></li>
+                <li><b>9:52 AM-10:07 AM</b><span>Recovery 2 · Auto-pause new requests</span></li>
+              </ol>
+            </article>
+          </div>
+
+          <!-- 003 Schedule (sub page of Plan) -->
+          <div class="tab-page" data-page="schedule">
+            <h2 class="title">Schedule</h2>
+            <div class="sched" id="schedList"></div>
+          </div>
+
+          <!-- 004 Recovery -->
+          <div class="tab-page" data-page="recovery">
+            <article class="rec-win" id="recWin">
+              <p class="rw-label">RECOVERY WINDOW</p>
+              <p class="rw-zone" id="rwZone">Sustainable<br />Zone</p>
+              <p class="rw-time"><b id="rwTime">12:48</b><span>MIN REMAINING</span></p>
+              <p class="rw-active" id="rwActive">ACTIVE</p>
+              <img class="rw-orb" src="assets/mascot.png" alt="" />
+              <div class="bar dark"><i id="rwBar" style="width:15%"></i></div>
+              <p class="rw-hint">Maintain low intensity for maximum recovery benefit</p>
+              <div class="rw-actions">
+                <button id="rwToggle">Pause</button>
+                <button id="rwEnd" class="ghost">End early</button>
+              </div>
+            </article>
+
+            <article class="card strategies">
+              <h3>Recovery Strategies</h3>
+              <button class="strat is-on" data-strat="breath"><img src="assets/ic-lungs.svg" alt="" /><b>Deep Breathing</b><span>3-5 min breathing to reduce stress hormones</span><em>Best</em></button>
+              <button class="strat" data-strat="coffee"><img src="assets/ic-coffee.svg" alt="" /><b>Caffeine Boost</b><span>Small coffee or tea to enhance alertness</span></button>
+              <button class="strat" data-strat="walk"><img src="assets/ic-walk.svg" alt="" /><b>Light Movement</b><span>Walk or stretch to improve circulation</span></button>
+              <button class="strat" data-strat="snack"><img src="assets/ic-apple.svg" alt="" /><b>Healthy Snack</b><span>Fruit or nuts for energy replenishment</span></button>
+            </article>
+
+            <h3 class="sec">Nearby Rest Stop</h3>
+            <div class="rest-map"><img src="assets/rest-map.jpg" alt="" /></div>
+
+            <article class="card stops">
+              <h3><img src="assets/ic-pin.svg" alt="" />Nearby Rest Stops</h3>
+              <button class="stop" data-stop="Starbucks - Downtown"><b>Starbucks - Downtown</b><em>0.3 Km</em><span>Coffee Shop</span><i>Wifi</i><i>Restroom</i><i>Charging</i></button>
+              <button class="stop" data-stop="Central Park"><b>Central Park</b><em>0.5 Km</em><span>Park</span><i>Green Space</i><i>Restroom</i><i>Charging</i></button>
+              <button class="stop" data-stop="7-Eleven - Main St"><b>7-Eleven - Main St</b><em>0.2 Km</em><span>Convenience</span><i>Food</i><i>Restroom</i></button>
+            </article>
+          </div>
+
+          <!-- 005 Rewards -->
+          <div class="tab-page" data-page="rewards">
+            <h2 class="title">Rewards &amp; Rules</h2>
+            <p class="subtitle strong">Follow the rhythm, earn rewards</p>
+            <div class="duo">
+              <div class="pts today">
+                <p>TODAY'S POINTS</p>
+                <div class="pts-ring">
+                  <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" class="pr-track"/><circle cx="60" cy="60" r="50" class="pr-val" id="ptsRing"/></svg>
+                  <strong id="ptsToday">73</strong><em>Good</em>
+                </div>
+              </div>
+              <div class="pts total">
+                <p>REWARD POINTS</p>
+                <strong id="ptsTotal">888</strong><em>pts</em>
+                <button id="redeemBtn">Redeem <svg width="16" height="16" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </div>
+
+            <article class="card trend">
+              <h3>Weekly Endurance Trends</h3>
+              <p class="muted">Last 7 Days</p>
+              <svg class="chart" id="chart" viewBox="0 0 322 170"></svg>
+              <p class="legend"><i class="z-opt"></i>HIGH <i class="z-sus"></i>SUSTAINABLE <i class="z-risk"></i>FATIGUE</p>
+            </article>
+
+            <h3 class="sec">Recent Rewards</h3>
+            <ul class="card rewards" id="rewardList">
+              <li><b>Smooth Braking Streak</b><span>Today 2:20 PM</span><em>+25 pts</em></li>
+              <li><b>Recovery 1 Completed</b><span>Today 9:04 AM</span><em>+15 pts</em></li>
+              <li><b>Plan Adherence 3 days</b><span>Today 8:00 AM</span><em>+25 pts</em></li>
+            </ul>
+          </div>
+        </div>
+
+        <nav class="tabbar" id="tabbar">
+          <button data-tab="home" class="on"><img class="i-off" src="assets/tab-home-gray.png" alt="" /><img class="i-on" src="assets/mascot.png" alt="" /><span>Home</span></button>
+          <button data-tab="plan"><img class="i-off" src="assets/tab-plan.png" alt="" /><img class="i-on" src="assets/mascot.png" alt="" /><span>Plan</span></button>
+          <button data-tab="recovery"><img class="i-off" src="assets/tab-recovery.png" alt="" /><img class="i-on" src="assets/mascot.png" alt="" /><span>Recovery</span></button>
+          <button data-tab="rewards"><img class="i-off" src="assets/tab-rewards.png" alt="" /><img class="i-on" src="assets/mascot.png" alt="" /><span>Rewards</span></button>
+        </nav>
+
+      </section>
+
+      <div class="toast" id="toast" role="status"></div>
+      <div class="home-ind"></div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=23"></script>
+</body>
+</html>

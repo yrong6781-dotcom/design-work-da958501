@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- keep the portfolio out of search results: only people with the link should find it -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#11111b" />
+  <title>Driveletics 疲劳驾驶干预系统 | Rong Yan</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="src/png/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="src/png/favicon-192.png" />
+  <link rel="apple-touch-icon" href="src/png/apple-touch-icon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" />
+  <link rel="stylesheet" href="project-detail.css?v=16" />
+  <script>
+    // zoom the first page in when the browser did not morph it from the project card
+    (function () {
+      var root = document.documentElement;
+      if ("onpagereveal" in window) {
+        window.addEventListener("pagereveal", function (e) {
+          if (!e.viewTransition) {
+            root.classList.add("enter-zoom");
+            return;
+          }
+          // a skipped transition rejects these promises, which is expected
+          e.viewTransition.ready.catch(function () {});
+          e.viewTransition.finished.catch(function () {});
+        }, { once: true });
+      } else {
+        root.classList.add("enter-zoom");
+      }
+    })();
+  </script>
+  <script src="project-detail.js?v=6" defer></script>
+  <script src="site-extras.js?v=4" defer></script>
+</head>
+
+<body>
+  <header class="detail-bar">
+    <a class="detail-back" href="index.html#projects" aria-label="Back to projects">&#8592; &#60;/Projects&#62;</a>
+    <div class="detail-bar-right">
+      <div class="detail-bar-info">
+        <span class="detail-bar-title">Driveletics 疲劳驾驶干预系统</span>
+        <span class="detail-bar-meta">UX设计 · 车载 HUD + 司机端 App</span>
+      </div>
+      <button class="detail-sound" type="button" aria-pressed="false" aria-label="打开背景音乐"></button>
+    </div>
+  </header>
+
+  <main class="detail-main">
+    <!-- Detail page images, stacked top to bottom -->
+    <div class="detail-pages">
+      <img src="src/projects/driveletics/pages/01.jpg?v=5" alt="封面 · 基于 AI 的网约车司机疲劳管理系统" width="1920" height="1080" style="view-transition-name: driveletics-cover" />
+      <img src="src/projects/driveletics/pages/02.jpg?v=5" alt="项目背景" width="1920" height="1080" decoding="async" />
+      <img src="src/projects/driveletics/pages/03.jpg?v=7" alt="竞品分析" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/04.jpg?v=5" alt="用户调研 · 用户画像" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/05.jpg?v=5" alt="用户调研 · 用户旅程图" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/06.jpg?v=5" alt="设计策略与目标推导" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/07.jpg?v=5" alt="界面设计 · AR-HUD 三级认知耐力仪表" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/08.jpg?v=5" alt="界面设计 · AR-HUD 红区干预" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/09.jpg?v=5" alt="界面设计 · 司机端 App" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/10.jpg?v=5" alt="AI 逻辑 · 从多源信号到三级干预" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/11.jpg?v=5" alt="Human + AI · 最终决策由司机保留" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/12.jpg?v=5" alt="A/B 实验" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/13.jpg?v=5" alt="验证结果" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/driveletics/pages/14.jpg?v=5" alt="总结与反思" width="1920" height="1080" loading="lazy" decoding="async" />
+    </div>
+
+    <div class="detail-end">
+      <a class="detail-cta" href="driveletics/" target="_blank" rel="noopener">
+        查看可交互原型
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12.2l-4.6-4.6L14 6l7 7-7 7-1.4-1.4 4.6-4.6H5z" /></svg>
+      </a>
+      <a class="detail-next" href="project-tongcheng.html" aria-label="Next project: 同程旅行 机票预订流程体验优化">
+        <span class="detail-next-label">Next project &#8594;</span>
+        <span class="detail-next-title">同程旅行 机票预订流程体验优化</span>
+      </a>
+    </div>
+  </main>
+</body>
+
+</html>

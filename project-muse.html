@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- keep the portfolio out of search results: only people with the link should find it -->
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#11111b" />
+  <title>Muse AI | Rong Yan</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="src/png/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="src/png/favicon-192.png" />
+  <link rel="apple-touch-icon" href="src/png/apple-touch-icon.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code&display=swap" />
+  <link rel="stylesheet" href="project-detail.css?v=16" />
+  <script>
+    // zoom the first page in when the browser did not morph it from the project card
+    (function () {
+      var root = document.documentElement;
+      if ("onpagereveal" in window) {
+        window.addEventListener("pagereveal", function (e) {
+          if (!e.viewTransition) {
+            root.classList.add("enter-zoom");
+            return;
+          }
+          // a skipped transition rejects these promises, which is expected
+          e.viewTransition.ready.catch(function () {});
+          e.viewTransition.finished.catch(function () {});
+        }, { once: true });
+      } else {
+        root.classList.add("enter-zoom");
+      }
+    })();
+  </script>
+  <script src="project-detail.js?v=6" defer></script>
+  <script src="site-extras.js?v=4" defer></script>
+</head>
+
+<body>
+  <header class="detail-bar">
+    <a class="detail-back" href="index.html#projects" aria-label="Back to projects">&#8592; &#60;/Projects&#62;</a>
+    <div class="detail-bar-right">
+      <div class="detail-bar-info">
+        <span class="detail-bar-title">Muse AI</span>
+        <span class="detail-bar-meta">UI/UX设计 · 小程序</span>
+      </div>
+      <button class="detail-sound" type="button" aria-pressed="false" aria-label="打开背景音乐"></button>
+    </div>
+  </header>
+
+  <main class="detail-main">
+    <!-- Detail page images, stacked top to bottom -->
+    <div class="detail-pages">
+      <img src="src/projects/muse/01.jpg?v=3" alt="封面 · 智能博物馆导览小程序" width="1920" height="1080" style="view-transition-name: muse-cover" />
+      <img src="src/projects/muse/02.jpg?v=3" alt="项目背景 · 产品定义与访客构成" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/03.jpg?v=3" alt="用户分析 · 用户访谈、角色卡与用户旅程图" width="1920" height="2322" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/04.jpg?v=3" alt="竞品分析 · 五款导览产品对比与机会点" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/05.jpg?v=3" alt="设计策略 · 痛点到策略的映射" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/06.jpg?v=3" alt="核心功能一 · 个性化定制" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/07.jpg?v=3" alt="核心功能二 · 展品识别" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/08.jpg?v=3" alt="核心功能三 · 生成式讲解" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/09.jpg?v=3" alt="核心功能四 · 动态规划路线" width="1920" height="1080" loading="lazy" decoding="async" />
+      <img src="src/projects/muse/10.jpg?v=3" alt="核心功能五 · 报告分享" width="1920" height="1534" loading="lazy" decoding="async" />
+    </div>
+
+    <div class="detail-end">
+      <a class="detail-cta" href="curator-prototype.html" target="_blank" rel="noopener">
+        查看可交互原型
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12.2l-4.6-4.6L14 6l7 7-7 7-1.4-1.4 4.6-4.6H5z" /></svg>
+      </a>
+      <a class="detail-back" href="index.html#projects">&#8592; Back to projects</a>
+    </div>
+  </main>
+</body>
+
+</html>
