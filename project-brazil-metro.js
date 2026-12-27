@@ -89,90 +89,26 @@ if ("onpagereveal" in window) {
   document.documentElement.classList.add("enter-zoom");
 }
 
-const painSection = document.querySelector(".case-section--pain-points");
-const folders = Array.from(painSection.querySelectorAll(".case-folder"));
-const painHighlights = painSection.querySelectorAll("[data-pain-drop], [data-pain-question]");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: no-preference)");
-
 if (motionPreference.matches && "IntersectionObserver" in window) {
-  painSection.classList.add("case-pain-motion");
-  for (const folder of folders) folder.setAttribute("aria-expanded", "false");
-
-  const painSequence = new IntersectionObserver((entries, observer) => {
+  casePage.classList.add("br-motion-ready");
+  const motionObserver = new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
+      entry.target.classList.add("br-motion-visible");
       observer.unobserve(entry.target);
-      if (entry.target.matches(".case-folder")) {
-        entry.target.click();
-      } else if (entry.target.dataset.painDrop) {
-        if (!painSection.classList.contains("case-pain-open")) openPainPoints();
-        painSection.classList.add("case-pain-drop--" + entry.target.dataset.painDrop);
-      } else {
-        painSection.classList.add("case-pain-question-in");
-      }
     }
-  }, { rootMargin: "0px 0px -14% 0px" });
+  }, { rootMargin: "0px 0px -8% 0px" });
 
-  function openPainPoints() {
-    painSection.classList.add("case-pain-open");
-    for (const folder of folders) {
-      folder.setAttribute("aria-expanded", "true");
-      painSequence.unobserve(folder);
-    }
-  }
-
-  for (const folder of folders) {
-    folder.addEventListener("click", openPainPoints, { once: true });
-    painSequence.observe(folder);
-  }
-  for (const highlight of painHighlights) painSequence.observe(highlight);
-  for (const arrow of painSection.querySelectorAll('a[href="#strategy"]')) {
-    arrow.addEventListener("click", () => painSection.classList.add("case-pain-question-in"), { once: true });
+  for (const layer of caseMain.querySelectorAll("[data-br-motion]")) {
+    motionObserver.observe(layer);
   }
 }
 
-if (motionPreference.matches && "IntersectionObserver" in window) {
-  // Tall phases start when visible, with a minimum gap if several fit in the viewport.
-  const tickets = document.querySelector("#tickets");
-  const ticketSequence = [
-    { name: "ticket-comment" },
-    { name: "ticket-success", after: "ticket-comment", gap: 1300 },
-    { name: "ticket-failure", after: "ticket-success", gap: 1870 },
-  ];
-  const ticketStartTimes = new Map();
-
-  const cueObserver = new IntersectionObserver((entries, observer) => {
-    const visibleTicketPhases = new Set();
-
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-
-      const target = entry.target;
-      const flow = target.dataset.flowTrigger;
-      if (flow && tickets.contains(target)) {
-        visibleTicketPhases.add(flow);
-      } else if (flow) {
-        target.closest(".case-section").classList.add("case-flow-" + flow + "-in");
-      } else {
-        target.classList.add("is-cue-visible");
-      }
-      observer.unobserve(target);
-    }
-
-    const now = performance.now();
-    for (const phase of ticketSequence) {
-      if (!visibleTicketPhases.has(phase.name)) continue;
-
-      const previousStart = ticketStartTimes.get(phase.after);
-      const delay = previousStart === undefined ? 0 : Math.max(0, previousStart + phase.gap - now);
-      ticketStartTimes.set(phase.name, now + delay);
-      const reveal = () => tickets.classList.add("case-flow-" + phase.name + "-in");
-      if (delay) setTimeout(reveal, delay);
-      else reveal();
-    }
-  }, { rootMargin: "0px 0px -12% 0px" });
-
-  for (const cue of caseMain.querySelectorAll(".case-reading .case-cue, [data-scroll-cue], [data-flow-trigger]")) {
-    cueObserver.observe(cue);
-  }
-}
+const layoutPreference = window.matchMedia("(max-width: 767px)");
+layoutPreference.addEventListener("change", () => {
+  if (layoutPreference.matches) return;
+  casePage.classList.remove("case-show-art");
+  layoutSwitch.setAttribute("aria-pressed", "false");
+  layoutSwitch.textContent = "查看原版排版";
+});
