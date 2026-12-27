@@ -4025,3 +4025,48 @@ html:not(.no-js) .about-v2-deco[data-aos].aos-animate { transform: translate3d(0
         display: none
     }
 }
+
+#projects .projects-grid[hidden] {
+    display: none
+}
+
+.projects-carousel {
+    width: min(120rem, 88%);
+    margin: 2rem auto 0;
+    text-align: center
+}
+
+.projects-carousel-stage {
+    display: grid;
+    place-items: center;
+    height: clamp(350px, 52vw, 610px);
+    overflow: clip;
+    perspective: 1350px;
+    background: radial-gradient(ellipse at center, rgba(118, 86, 210, .16), transparent 67%)
+}
+
+.projects-carousel-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin: .4rem auto 0
+}
+
+.projects-carousel-controls .hc-btn {
+    padding-inline: 10px
+}
+
+.projects-carousel :is(.hc-btn, .hc-card):focus-visible {
+    outline: 2px solid #d2bbff;
+    outline-offset: 5px
+}
+
+.projects-carousel-summary {
+    width: min(43ch, 100%);
+    min-height: 3.4em;
+    margin: 1rem auto 0;
+    color: #c5bed2;
+    font-size: clamp(13px, 1.3vw, 15px);
+    line-height: 1.55
+}

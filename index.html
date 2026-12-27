@@ -17,8 +17,7 @@
   <!-- aos cdn -->
   <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
   <!-- stylesheet -->
-  <link rel="stylesheet" href="style.css?v=70" />
-  <link rel="stylesheet" href="project-folder.css?v=1" />
+  <link rel="stylesheet" href="style.css?v=71" />
   <link rel="prefetch" href="src/projects/nio/01.jpg?v=2" as="image" />
   <link rel="prefetch" href="src/projects/muse/01.jpg?v=3" as="image" />
   <script>
@@ -225,21 +224,17 @@
           <p class="sectionHeadingP"></p>
         </div>
       </div>
-      <div class="project-folder" data-state="closed" hidden>
-        <div class="project-folder-stage">
-          <span class="project-folder-back" aria-hidden="true"></span>
-          <button class="project-folder-toggle" type="button" aria-expanded="false" aria-controls="project-folder-files">
-            <span class="project-folder-front">作品集</span>
-            <span class="project-folder-action">打开文件夹 <span aria-hidden="true">↗</span></span>
-          </button>
-          <button class="project-folder-return" type="button" hidden>← 返回文件夹</button>
-          <div class="project-folder-files" id="project-folder-files" inert></div>
-          <div class="project-folder-caption" hidden>
-            <h3></h3>
-            <p></p>
-            <a>查看项目 <span aria-hidden="true">↗</span></a>
-          </div>
+      <div class="projects-carousel" role="region" aria-label="精选项目轮播" hidden>
+        <div class="projects-carousel-stage" id="projects-carousel-cards">
+          <div class="hero-cards-space"></div>
         </div>
+        <div class="projects-carousel-controls">
+          <button type="button" class="hc-btn hc-step" data-dir="-1" aria-label="上一个项目" aria-controls="projects-carousel-cards">←</button>
+          <span class="hc-count" aria-hidden="true"></span>
+          <button type="button" class="hc-btn hc-step" data-dir="1" aria-label="下一个项目" aria-controls="projects-carousel-cards">→</button>
+          <button type="button" class="hc-btn hc-pause" aria-controls="projects-carousel-cards">暂停</button>
+        </div>
+        <p class="projects-carousel-summary"></p>
       </div>
       <ul class="projects-grid">
         <li class="project-card" id="brazil-metro-card" data-summary="为巴西 Salvador 的 99 App 用户优化路线选择、地铁购票与扫码乘车体验。" data-aos="fade-up" data-aos-delay="0">
@@ -516,8 +511,7 @@
   <script src="site-extras.js?v=4"></script>
   <script src="footer-avatar.js?v=2"></script>
   <script src="hero-intro.js?v=1"></script>
-  <script src="hero-cards.js?v=9"></script>
-  <script src="project-folder.js?v=1"></script>
+  <script src="hero-cards.js?v=10"></script>
   <script src="about-reveal.js?v=1"></script>
 </body>
 

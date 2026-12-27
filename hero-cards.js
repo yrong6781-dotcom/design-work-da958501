@@ -1,26 +1,21 @@
-// Hero, right side: a vertical 3D cylinder of project cards that flips cards downward.
+// Vertical 3D project cards shared by the hero and Projects section.
 // Each card is a dark framed card (YR mark + number, inset cover, type + title + arrow) with a
 // designed back (collection label, big faded mark, title, number) and real thickness (5 slices).
 // Autoplay starts on its own: each card holds at the centre, then rolls on; ← / → step,
 // hovering the front card pauses it and tilts the card toward the pointer. Cards are staggered
 // left/right with a slight twist. Data comes from the projects grid, so hidden projects stay
 // hidden. Clicking the centre card opens its project.
-(function () {
-  var stage = document.querySelector(".hero-cards");
-  if (!stage) return;
+function mountProjectCardCarousel(root, projects) {
+  var stage = root.querySelector(".projects-carousel-stage") || root;
   var space = stage.querySelector(".hero-cards-space");
-  var counter = stage.querySelector(".hc-count");
-
-  var projects = Array.prototype.map.call(document.querySelectorAll(".projects-grid .project-card"), function (card) {
-    return {
-      cover: card.querySelector("img").getAttribute("src"),
-      title: card.querySelector(".project-card-title").textContent.trim(),
-      meta: card.querySelector(".project-card-meta").textContent.trim(),
-      href: card.querySelector(".project-card-link").getAttribute("href")
-    };
-  });
+  var counter = root.querySelector(".hc-count");
+  var summary = root.querySelector(".projects-carousel-summary");
+  var pause = root.querySelector(".hc-pause");
   var count = projects.length;
-  if (count < 3) return;
+  var displayed = -1;
+  var paused = false;
+  var focused = false;
+  root.hidden = false;
 
   var D = 1350; // perspective distance (matches the CSS)
   var HOLD = 2000; // ms a card rests at the centre before rolling on
@@ -55,6 +50,7 @@
     var card = el("a", "hc-card", space);
     card.href = p.href;
     card.setAttribute("aria-label", "查看 " + p.title);
+    if (summary) card.setAttribute("aria-hidden", "true");
     card.tabIndex = -1;
     SLICES.forEach(function (z, k) {
       var slice;
@@ -91,7 +87,9 @@
   function measure() {
     var w = stage.clientWidth;
     var h = stage.clientHeight;
-    cardW = Math.round(Math.min(280, Math.max(200, w * 0.4), h * 0.36 * 1.3));
+    cardW = summary
+      ? Math.round(Math.min(350, w * 0.54))
+      : Math.round(Math.min(280, Math.max(200, w * 0.4), h * 0.36 * 1.3));
     cardH = Math.round(cardW / 1.3);
     space.style.width = cardW + "px";
     space.style.height = cardH + "px";
@@ -117,7 +115,11 @@
     var active = progress;
     var gap = 6; // tight stack
     var current = ((Math.round(active) % count) + count) % count;
-    if (counter) counter.textContent = pad(current + 1) + " / " + pad(count);
+    if (current !== displayed) {
+      if (counter) counter.textContent = pad(current + 1) + " / " + pad(count);
+      if (summary) summary.textContent = projects[current].summary;
+      displayed = current;
+    }
 
     for (var i = 0; i < count; i++) {
       var card = cards[i];
@@ -167,7 +169,14 @@
       var lift = 1 + (hover.on ? 0.03 : 0) * centre;
 
       card.style.zIndex = Math.round(z + 300);
-      card.classList.toggle("is-front", a < 0.25);
+      var front = a < 0.25;
+      if (card.classList.contains("is-front") !== front) {
+        card.classList.toggle("is-front", front);
+        if (summary) {
+          card.tabIndex = front ? 0 : -1;
+          card.setAttribute("aria-hidden", String(!front));
+        }
+      }
       card.style.transform =
         "translateX(" + x.toFixed(2) + "px) translateY(" + y.toFixed(2) + "px) translateZ(" + z.toFixed(2) +
         "px) rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg) rotateZ(" + twist.toFixed(2) +
@@ -189,6 +198,11 @@
   function go(dir) {
     target = Math.round(target) + dir;
     restFor = 0;
+    if (reduce) {
+      progress = target;
+      render();
+      return;
+    }
     kick();
   }
   function loop(now) {
@@ -200,7 +214,7 @@
     velocity += acc * dt;
     progress += velocity * dt;
     var resting = Math.abs(target - progress) < 0.004 && Math.abs(velocity) < 0.01;
-    if (resting && !hover.on && !reduce) {
+    if (resting && !hover.on && !paused && !focused) {
       restFor += dt * 1000;
       if (restFor >= HOLD) go(1);
     } else if (!resting) {
@@ -211,7 +225,7 @@
     kick();
   }
   function kick() {
-    if (!raf && visible) raf = requestAnimationFrame(loop);
+    if (!reduce && !raf && visible) raf = requestAnimationFrame(loop);
   }
 
   if ("IntersectionObserver" in window) {
@@ -228,8 +242,8 @@
     mouse.tx = Math.max(-1, Math.min(1, (e.clientX - innerWidth / 2) / (innerWidth / 2)));
     mouse.ty = Math.max(-1, Math.min(1, (e.clientY - innerHeight / 2) / (innerHeight / 2)));
     var card = e.target.closest && e.target.closest(".hc-card.is-front");
-    hover.on = !!card;
-    if (card) {
+    hover.on = !!card && stage.contains(card);
+    if (hover.on) {
       var r = card.getBoundingClientRect();
       hover.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
       hover.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
@@ -242,11 +256,32 @@
     hover.on = false;
   });
 
-  stage.querySelectorAll(".hc-step").forEach(function (btn) {
+  root.querySelectorAll(".hc-step").forEach(function (btn) {
     btn.addEventListener("click", function () {
       go(parseInt(btn.dataset.dir, 10));
     });
   });
+
+  if (pause) {
+    pause.hidden = reduce;
+    pause.addEventListener("click", function () {
+      paused = !paused;
+      restFor = 0;
+      pause.textContent = paused ? "继续" : "暂停";
+    });
+    root.addEventListener("focusin", function (event) {
+      focused = event.target.matches(":focus-visible");
+    });
+    root.addEventListener("focusout", function (event) {
+      focused = root.contains(event.relatedTarget) && event.relatedTarget.matches(":focus-visible");
+    });
+    root.addEventListener("keydown", function (event) {
+      if (event.target.closest(".hc-card")) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      go(event.key === "ArrowLeft" ? -1 : 1);
+    });
+  }
 
   // only the centre card opens its project; the others are just passing by
   space.addEventListener("click", function (e) {
@@ -261,4 +296,24 @@
     render();
   });
   kick();
+}
+
+(function () {
+  var grid = document.querySelector("#projects .projects-grid");
+  if (!grid) return;
+  var projects = Array.prototype.map.call(grid.querySelectorAll(".project-card"), function (card) {
+    return {
+      cover: card.querySelector("img").getAttribute("src"),
+      title: card.querySelector(".project-card-title").textContent.trim(),
+      meta: card.querySelector(".project-card-meta").textContent.trim(),
+      summary: card.dataset.summary || "",
+      href: card.querySelector(".project-card-link").getAttribute("href")
+    };
+  });
+  if (projects.length < 3) return;
+
+  document.querySelectorAll(".hero-cards, .projects-carousel").forEach(function (root) {
+    mountProjectCardCarousel(root, projects);
+    if (root.classList.contains("projects-carousel")) grid.hidden = true;
+  });
 })();
